@@ -1,7 +1,12 @@
 import json
 import re
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+
+try:
+    from mcp.client.streamable_http import streamable_http_client
+except ImportError:
+    from mcp.client.streamable_http import streamablehttp_client as streamable_http_client
+
 from .config import CODEPEN_MCP_URL
 
 
@@ -26,7 +31,7 @@ async def criar_pen_via_mcp(
     ]
 
     try:
-        async with streamablehttp_client(CODEPEN_MCP_URL) as (read_stream, write_stream, _):
+        async with streamable_http_client(CODEPEN_MCP_URL) as (read_stream, write_stream, _):
             async with ClientSession(read_stream, write_stream) as session:
                 await session.initialize()
                 result = await session.call_tool(
