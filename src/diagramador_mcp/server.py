@@ -1,12 +1,19 @@
 import os
 import re
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    _src_dir = str(Path(__file__).resolve().parent.parent)
+    if _src_dir not in sys.path:
+        sys.path.insert(0, _src_dir)
 from mcp.server.fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import FileResponse, Response
 
-from .config import ASSETS_DIR
-from .sanitizer import audit_ava_html, sanitize_ava_html
-from .schemas import (
+from diagramador_mcp.config import ASSETS_DIR
+from diagramador_mcp.sanitizer import audit_ava_html, sanitize_ava_html
+from diagramador_mcp.schemas import (
     BlocoApostila,
     BlocoCodigoDarcula,
     BlocoCodigoInterativo,
@@ -15,7 +22,7 @@ from .schemas import (
     BlocoGrafico,
     SerieGrafico,
 )
-from .templates import render_apostila_completa_async, render_componente_async
+from diagramador_mcp.templates import render_apostila_completa_async, render_componente_async
 
 mcp = FastMCP(
     name="diagramador-ava",
