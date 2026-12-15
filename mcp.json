@@ -6,7 +6,7 @@
   "command": "uvx",
   "args": [
     "--from",
-    "git+https://github.com/juscejr/diagramador-mcp",
+    "git+https://github.com/Juscostajr/diagramador-mcp",
     "diagramador-mcp"
   ],
   "env": {
@@ -15,7 +15,7 @@
       "required": false
     },
     "GITHUB_ASSETS_REPO": {
-      "description": "Repositório GitHub de destino dos assets compilados (ex: juscejr/diagramador-mcp).",
+      "description": "Repositório GitHub de destino dos assets compilados (ex: Juscostajr/diagramador-mcp).",
       "required": false
     },
     "GITHUB_ASSETS_BRANCH": {

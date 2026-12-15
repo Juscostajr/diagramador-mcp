@@ -39,6 +39,11 @@ dev = [
     "pytest-cov>=6.0.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/Juscostajr/diagramador-mcp"
+Repository = "https://github.com/Juscostajr/diagramador-mcp"
+Issues = "https://github.com/Juscostajr/diagramador-mcp/issues"
+
 [project.scripts]
 diagramador-mcp = "diagramador_mcp.server:main"
 

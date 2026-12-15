@@ -22,12 +22,12 @@ Execute diretamente via [`uvx`](https://docs.astral.sh/uv/) sem precisar clonar 
       "command": "uvx",
       "args": [
         "--from",
-        "git+https://github.com/juscejr/diagramador-mcp",
+        "git+https://github.com/Juscostajr/diagramador-mcp",
         "diagramador-mcp"
       ],
       "env": {
         "GITHUB_TOKEN": "ghp_seu_token",
-        "GITHUB_ASSETS_REPO": "juscejr/diagramador-mcp",
+        "GITHUB_ASSETS_REPO": "Juscostajr/diagramador-mcp",
         "GITHUB_ASSETS_BRANCH": "assets",
         "CODEPEN_MCP_URL": "https://seu-servidor-codepen-mcp/mcp"
       }
