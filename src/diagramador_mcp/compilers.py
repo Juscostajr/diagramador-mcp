@@ -10,6 +10,9 @@ from .config import KROKI_BASE_URL
 from .schemas import BlocoGrafico
 from .storage import host_compiled_asset
 
+plt.rcParams["font.family"] = "sans-serif"
+plt.rcParams["font.sans-serif"] = ["DejaVu Sans", "Liberation Sans", "Arial"]
+
 MERMAID_DARK_INIT = (
     "%%{init: {'theme': 'dark', 'themeVariables': {"
     "'background': '#0f172a', 'primaryColor': '#1e293b', 'primaryTextColor': '#f8fafc', "
@@ -21,7 +24,7 @@ PLANTUML_DARK_SKIN = (
     "!theme cyborg\n"
     "skinparam backgroundColor #0f172a\n"
     "skinparam roundcorner 10\n"
-    "skinparam defaultFontName Segoe UI\n"
+    "skinparam defaultFontName DejaVu Sans\n"
 )
 
 CHART_PALETTE = ["#38bdf8", "#4ade80", "#f59e0b", "#a855f7", "#f87171", "#2dd4bf"]
@@ -64,6 +67,9 @@ async def compile_and_host_diagram(
             content=prepared.encode("utf-8"),
             headers={"Content-Type": "text/plain; charset=utf-8"},
         )
+        if resp.status_code == 400:
+            detalhe = resp.text.strip()[:400]
+            raise ValueError(f"Erro de sintaxe {engine.upper()} no compilador Kroki: {detalhe}")
         resp.raise_for_status()
         content = resp.content
 
@@ -72,6 +78,9 @@ async def compile_and_host_diagram(
 
 async def compile_and_host_chart(spec: BlocoGrafico) -> str:
     """Compila gráfico analítico dark-mode em PNG de alta resolução e hospeda via storage."""
+    if not spec.series or not spec.categorias:
+        raise ValueError("O bloco de gráfico exige ao menos uma categoria e uma série de dados.")
+
     digest = _hash_payload(spec.model_dump_json())
     filename = f"{digest}.png"
 
