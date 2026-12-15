@@ -89,7 +89,7 @@ async def render_componente_async(bloco: BlocoApostila) -> str:
 
         if pen_id:
             embed_url = (
-                f"[https://codepen.io/embed/](https://codepen.io/embed/){html.escape(pen_id)}"
+                f"https://codepen.io/embed/{html.escape(pen_id)}"
                 "?default-tab=&editable=true&theme-id=dark"
             )
             return (
@@ -104,17 +104,28 @@ async def render_componente_async(bloco: BlocoApostila) -> str:
                 "</div>"
             )
 
+        # Fallback sandbox interativo com editor + execução ao vivo em srcdoc
         full_doc = (
             f"<!DOCTYPE html><html><head><style>{bloco.css}</style></head>"
             f"<body>{bloco.html}<script>{bloco.js}</script></body></html>"
         )
         escaped_srcdoc = html.escape(full_doc, quote=True)
+        escaped_editor = html.escape(full_doc)
         return (
             '<div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:20px;margin:25px 0;">'
             '<div style="color:#38bdf8;font-size:11px;font-weight:700;letter-spacing:1px;'
             'text-transform:uppercase;margin-bottom:6px;">🧪 LABORATÓRIO INTERATIVO • SANDBOX AVA</div>'
             f'<div style="color:#f8fafc;font-size:18px;font-weight:700;margin-bottom:8px;">{html.escape(bloco.titulo)}</div>'
             f'<p style="color:#cbd5e1;font-size:14px;margin:0 0 14px 0;">{bloco.instrucoes}</p>'
+            '<div style="margin-bottom:10px;">'
+            '<button type="button" onclick="var p=this.parentNode.parentNode;p.querySelector(\'iframe\').srcdoc=p.querySelector(\'textarea\').value;" '
+            'style="background:#22c55e;color:#052e16;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;margin-right:8px;">▶ Executar Simulação</button>'
+            '<button type="button" onclick="var p=this.parentNode.parentNode;var t=p.querySelector(\'textarea\');t.value=t.defaultValue;p.querySelector(\'iframe\').srcdoc=t.defaultValue;" '
+            'style="background:#334155;color:#f8fafc;border:none;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer;">↺ Restaurar Original</button>'
+            "</div>"
+            '<textarea spellcheck="false" style="width:100%;height:170px;background:#1e293b;color:#a9b7c6;'
+            'border:1px solid #334155;border-radius:8px;padding:12px;font-family:Consolas,monospace;font-size:13px;'
+            f'margin-bottom:12px;box-sizing:border-box;">{escaped_editor}</textarea>'
             f'<iframe srcdoc="{escaped_srcdoc}" style="width:100%;height:{bloco.altura_px}px;'
             'border:1px solid #334155;border-radius:8px;background:#1e293b;" sandbox="allow-scripts"></iframe>'
             "</div>"
@@ -181,7 +192,8 @@ async def render_componente_async(bloco: BlocoApostila) -> str:
         rows = [
             '<div style="display:flex;align-items:flex-start;margin-bottom:18px;">'
             '<div style="min-width:42px;height:42px;background:#2563eb;border-radius:50%;color:#ffffff;'
-            f'display:flex;align-items:center;justify-content:center;font-weight:bold;">{idx}</div>'
+            'display:flex;align-items:center;justify-content:center;text-align:center;line-height:42px;'
+            f'font-weight:bold;">{idx}</div>'
             f'<div style="padding:10px 14px;color:#e2e8f0;line-height:1.6;">{passo}</div>'
             "</div>"
             for idx, passo in enumerate(bloco.passos, start=1)
@@ -189,26 +201,31 @@ async def render_componente_async(bloco: BlocoApostila) -> str:
         return f'<div style="margin:30px 0;">{"".join(rows)}</div>'
 
     if isinstance(bloco, BlocoGrid):
-        w = "50%" if bloco.tipo == "grid_2_colunas" else "25%"
-        sp = "18px" if bloco.tipo == "grid_2_colunas" else "16px"
-        cells = []
-        for card in bloco.cards:
-            body = (
-                '<div style="background:#111827;border-radius:10px;padding:16px;'
-                f'font-family:Consolas,monospace;font-size:14px;color:#93c5fd;line-height:1.7;">{card.descricao}</div>'
-                if card.is_codigo
-                else f'<div style="font-size:14px;color:#cbd5e1;line-height:1.6;">{card.descricao}</div>'
-            )
-            cells.append(
-                f'<td style="width:{w};background:#1e293b;border:1px solid #334155;border-radius:12px;'
-                'padding:20px;vertical-align:top;box-shadow:0 4px 12px rgba(0,0,0,.25);">'
-                f'<div style="font-size:32px;margin-bottom:12px;">{card.icone}</div>'
-                f'<div style="font-size:18px;font-weight:700;color:#ffffff;margin-bottom:10px;">{card.titulo}</div>'
-                f"{body}</td>"
-            )
+        cols = 2 if bloco.tipo == "grid_2_colunas" else 4
+        w = "50%" if cols == 2 else "25%"
+        sp = "18px" if cols == 2 else "16px"
+        table_rows = []
+        for start in range(0, len(bloco.cards), cols):
+            chunk = bloco.cards[start : start + cols]
+            cells = []
+            for card in chunk:
+                body = (
+                    '<div style="background:#111827;border-radius:10px;padding:16px;'
+                    f'font-family:Consolas,monospace;font-size:14px;color:#93c5fd;line-height:1.7;">{card.descricao}</div>'
+                    if card.is_codigo
+                    else f'<div style="font-size:14px;color:#cbd5e1;line-height:1.6;">{card.descricao}</div>'
+                )
+                cells.append(
+                    f'<td style="width:{w};background:#1e293b;border:1px solid #334155;border-radius:12px;'
+                    'padding:20px;vertical-align:top;box-shadow:0 4px 12px rgba(0,0,0,.25);">'
+                    f'<div style="font-size:32px;margin-bottom:12px;">{card.icone}</div>'
+                    f'<div style="font-size:18px;font-weight:700;color:#ffffff;margin-bottom:10px;">{card.titulo}</div>'
+                    f"{body}</td>"
+                )
+            table_rows.append(f"<tr>{''.join(cells)}</tr>")
         return (
             f'<table style="width:100%;border-collapse:separate;border-spacing:{sp};'
-            f'font-family:\'Segoe UI\',Tahoma,sans-serif;text-align:left;"><tr>{"".join(cells)}</tr></table>'
+            f'font-family:\'Segoe UI\',Tahoma,sans-serif;text-align:left;">{"".join(table_rows)}</table>'
         )
 
     if isinstance(bloco, BlocoPiramide):
