@@ -9,17 +9,46 @@ from .config import (
 )
 
 
+async def _ensure_github_branch(client: httpx.AsyncClient, headers: dict[str, str]) -> None:
+    """Garante que a branch de assets exista no repositório, criando-a se necessário."""
+    ref_url = f"https://api.github.com/repos/{GITHUB_ASSETS_REPO}/git/ref/heads/{GITHUB_ASSETS_BRANCH}"
+    ref_resp = await client.get(ref_url, headers=headers)
+    if ref_resp.status_code == 200:
+        return
+
+    repo_resp = await client.get(f"https://api.github.com/repos/{GITHUB_ASSETS_REPO}", headers=headers)
+    repo_resp.raise_for_status()
+    default_branch = repo_resp.json()["default_branch"]
+
+    base_ref = await client.get(
+        f"https://api.github.com/repos/{GITHUB_ASSETS_REPO}/git/ref/heads/{default_branch}",
+        headers=headers,
+    )
+    base_ref.raise_for_status()
+    base_sha = base_ref.json()["object"]["sha"]
+
+    create_resp = await client.post(
+        f"https://api.github.com/repos/{GITHUB_ASSETS_REPO}/git/refs",
+        json={"ref": f"refs/heads/{GITHUB_ASSETS_BRANCH}", "sha": base_sha},
+        headers=headers,
+    )
+    if create_resp.status_code not in (200, 201, 422):
+        create_resp.raise_for_status()
+
+
 async def host_compiled_asset(bucket: str, filename: str, content: bytes) -> str:
     """Hospeda o asset compilado via GitHub CDN (se configurado) ou em disco local."""
     if GITHUB_TOKEN and GITHUB_ASSETS_REPO:
         repo_path = f"{bucket}/{filename}"
-        api_url = f"[https://api.github.com/repos/](https://api.github.com/repos/){GITHUB_ASSETS_REPO}/contents/{repo_path}"
+        api_url = f"https://api.github.com/repos/{GITHUB_ASSETS_REPO}/contents/{repo_path}"
         headers = {
             "Authorization": f"Bearer {GITHUB_TOKEN}",
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
         }
         async with httpx.AsyncClient(timeout=25.0) as client:
+            await _ensure_github_branch(client, headers)
+
             check = await client.get(
                 api_url,
                 params={"ref": GITHUB_ASSETS_BRANCH},
@@ -32,10 +61,11 @@ async def host_compiled_asset(bucket: str, filename: str, content: bytes) -> str
                     "branch": GITHUB_ASSETS_BRANCH,
                 }
                 put_resp = await client.put(api_url, json=payload, headers=headers)
-                put_resp.raise_for_status()
+                if put_resp.status_code != 422:
+                    put_resp.raise_for_status()
 
         return (
-            f"[https://cdn.jsdelivr.net/gh/](https://cdn.jsdelivr.net/gh/){GITHUB_ASSETS_REPO}@{GITHUB_ASSETS_BRANCH}/"
+            f"https://cdn.jsdelivr.net/gh/{GITHUB_ASSETS_REPO}@{GITHUB_ASSETS_BRANCH}/"
             f"{bucket}/{filename}"
         )
 
