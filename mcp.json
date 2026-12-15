@@ -1,0 +1,34 @@
+{
+  "name": "diagramador-mcp",
+  "displayName": "Diagramador Educacional AVA (HTML/CSS Inline)",
+  "description": "Gera apostilas e componentes educacionais em HTML/CSS 100% inline com compilação e hospedagem de Mermaid, PlantUML, gráficos analíticos, blocos Darcula e CodePen 2.0.",
+  "transport": "stdio",
+  "command": "uvx",
+  "args": [
+    "--from",
+    "git+https://github.com/juscejr/diagramador-mcp",
+    "diagramador-mcp"
+  ],
+  "env": {
+    "GITHUB_TOKEN": {
+      "description": "Token GitHub (permissão contents:write) para hospedar diagramas e gráficos compilados via CDN.",
+      "required": false
+    },
+    "GITHUB_ASSETS_REPO": {
+      "description": "Repositório GitHub de destino dos assets compilados (ex: juscejr/diagramador-mcp).",
+      "required": false
+    },
+    "GITHUB_ASSETS_BRANCH": {
+      "description": "Branch dedicada aos assets compilados (padrão: assets).",
+      "required": false
+    },
+    "CODEPEN_MCP_URL": {
+      "description": "Endpoint Streamable HTTP de um servidor MCP do CodePen para publicar laboratórios interativos automaticamente.",
+      "required": false
+    },
+    "KROKI_BASE_URL": {
+      "description": "URL do motor Kroki para compilação Mermaid/PlantUML (padrão: https://kroki.io).",
+      "required": false
+    }
+  }
+}
