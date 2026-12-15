@@ -9,3 +9,7 @@ build/
 .pytest_cache/
 .env
 .diagramador_assets/
+
+# Test coverage
+.coverage
+htmlcov/
