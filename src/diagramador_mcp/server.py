@@ -9,7 +9,7 @@ if __package__ in (None, ""):
         sys.path.insert(0, _src_dir)
 from mcp.server.fastmcp import FastMCP
 from starlette.requests import Request
-from starlette.responses import FileResponse, Response
+from starlette.responses import FileResponse, JSONResponse, Response
 
 from diagramador_mcp.config import ASSETS_DIR
 from diagramador_mcp.sanitizer import audit_ava_html, sanitize_ava_html
@@ -24,6 +24,15 @@ from diagramador_mcp.schemas import (
 )
 from diagramador_mcp.templates import render_apostila_completa_async, render_componente_async
 
+
+def _env(name: str, default: str = "") -> str:
+    value = os.getenv(name)
+    return value.strip() if value and value.strip() else default
+
+
+_host = _env("HOST", "0.0.0.0")
+_port = int(_env("PORT", "8000"))
+
 mcp = FastMCP(
     name="diagramador-ava",
     instructions=(
@@ -32,9 +41,68 @@ mcp = FastMCP(
         "diagramas Mermaid e PlantUML, renderiza gráficos analíticos, gera blocos Darcula "
         "e integra laboratórios interativos no CodePen 2.0."
     ),
+    host=_host,
+    port=_port,
 )
 
+
+def _configure_transport_security() -> None:
+    ts = getattr(mcp.settings, "transport_security", None)
+    raw_hosts = _env("MCP_ALLOWED_HOSTS")
+    raw_origins = _env("MCP_ALLOWED_ORIGINS")
+
+    if ts is None:
+        if raw_hosts:
+            from mcp.server.transport_security import TransportSecuritySettings
+
+            kwargs: dict[str, object] = {
+                "enable_dns_rebinding_protection": True,
+                "allowed_hosts": [h.strip() for h in raw_hosts.split(",") if h.strip()],
+            }
+            if raw_origins:
+                kwargs["allowed_origins"] = [
+                    o.strip() for o in raw_origins.split(",") if o.strip()
+                ]
+            mcp.settings.transport_security = TransportSecuritySettings(**kwargs)
+        return
+    if raw_hosts:
+        updates: dict[str, object] = {
+            "enable_dns_rebinding_protection": True,
+            "allowed_hosts": [h.strip() for h in raw_hosts.split(",") if h.strip()],
+        }
+        if raw_origins:
+            updates["allowed_origins"] = [
+                o.strip() for o in raw_origins.split(",") if o.strip()
+            ]
+    else:
+        updates = {"enable_dns_rebinding_protection": False}
+
+    if hasattr(ts, "model_copy"):
+        mcp.settings.transport_security = ts.model_copy(update=updates)
+    else:
+        for key, value in updates.items():
+            setattr(ts, key, value)
+
+
+_configure_transport_security()
+
 ASSET_FILENAME_RE = re.compile(r"^[a-f0-9]{64}\.(?:png|svg)$")
+
+
+@mcp.custom_route("/", methods=["GET", "HEAD"])
+async def root_health(request: Request) -> Response:
+    """Health check HTTP na raiz para proxies e plataformas de deploy."""
+    return JSONResponse(
+        {"status": "ok", "service": "diagramador-mcp", "mcp_endpoint": "/mcp"}
+    )
+
+
+@mcp.custom_route("/health", methods=["GET", "HEAD"])
+async def health_check(request: Request) -> Response:
+    """Health check HTTP para monitoramento e plataformas de deploy."""
+    return JSONResponse(
+        {"status": "ok", "service": "diagramador-mcp", "mcp_endpoint": "/mcp"}
+    )
 
 
 @mcp.custom_route("/assets/{bucket}/{filename}", methods=["GET"])
@@ -228,11 +296,15 @@ def validar_html_ava(html_content: str) -> dict:
 
 
 def main() -> None:
-    transport = os.getenv("MCP_TRANSPORT", "stdio").strip().lower()
-    if transport == "streamable-http":
-        mcp.settings.host = os.getenv("HOST", "0.0.0.0")
-        mcp.settings.port = int(os.getenv("PORT", "8000"))
+    transport = _env("MCP_TRANSPORT", "stdio").lower()
+    if transport in ("streamable-http", "http"):
+        mcp.settings.host = _env("HOST", _host)
+        mcp.settings.port = int(_env("PORT", str(_port)))
         mcp.run(transport="streamable-http")
+    elif transport == "sse":
+        mcp.settings.host = _env("HOST", _host)
+        mcp.settings.port = int(_env("PORT", str(_port)))
+        mcp.run(transport="sse")
     else:
         mcp.run(transport="stdio")
 

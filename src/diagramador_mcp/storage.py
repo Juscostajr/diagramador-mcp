@@ -71,5 +71,12 @@ async def host_compiled_asset(bucket: str, filename: str, content: bytes) -> str
 
     target_path = ASSETS_DIR / bucket / filename
     if not target_path.exists():
-        target_path.write_bytes(content)
+        try:
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            target_path.write_bytes(content)
+        except OSError as exc:
+            raise RuntimeError(
+                f"Não foi possível gravar o asset em '{target_path}'. "
+                "Configure GITHUB_TOKEN + GITHUB_ASSETS_REPO ou um ASSETS_DIR gravável."
+            ) from exc
     return f"{PUBLIC_BASE_URL}/assets/{bucket}/{filename}"
