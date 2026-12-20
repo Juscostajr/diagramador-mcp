@@ -32,6 +32,8 @@ def _env(name: str, default: str = "") -> str:
 
 _host = _env("HOST", "0.0.0.0")
 _port = int(_env("PORT", "8000"))
+_stateless_http = _env("MCP_STATELESS_HTTP", "true").lower() in ("1", "true", "yes", "on")
+_json_response = _env("MCP_JSON_RESPONSE", "true").lower() in ("1", "true", "yes", "on")
 
 mcp = FastMCP(
     name="diagramador-ava",
@@ -43,6 +45,8 @@ mcp = FastMCP(
     ),
     host=_host,
     port=_port,
+    stateless_http=_stateless_http,
+    json_response=_json_response,
 )
 
 
