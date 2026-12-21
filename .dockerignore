@@ -1,0 +1,16 @@
+.git
+.gitignore
+.venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.coverage
+.env
+.env.*
+!.env.example
+.diagramador_assets
+tests
+*.sh
+*.log
+contexto_mcp.txt
+validar_mcp_ponta_a_ponta.py

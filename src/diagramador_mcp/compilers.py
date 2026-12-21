@@ -1,6 +1,15 @@
 import hashlib
 import io
+import os
+import tempfile
+from pathlib import Path
 import httpx
+try:
+    _mpl_dir = Path(tempfile.gettempdir()) / "diagramador_mplconfig"
+    _mpl_dir.mkdir(parents=True, exist_ok=True)
+    os.environ.setdefault("MPLCONFIGDIR", str(_mpl_dir))
+except OSError:
+    pass
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
