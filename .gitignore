@@ -13,3 +13,15 @@ build/
 # Test coverage
 .coverage
 htmlcov/
+
+*.log
+contexto_mcp.txt
+corrigir_diagramador_mcp.sh
+validar_correcao.sh
+ativar_stateless_json.sh
+preparar_cloud_run.sh
+validar_mcp_ponta_a_ponta.py
+
+adicionar_auth_mcp.sh
+
+adicionar_oauth_mcp.sh

@@ -1,3 +1,6 @@
+import hmac
+import logging
+import hashlib
 import os
 import re
 import sys
@@ -299,16 +302,135 @@ def validar_html_ava(html_content: str) -> dict:
     return audit_ava_html(html_content)
 
 
+_logger = logging.getLogger("diagramador_mcp")
+
+
+class BearerAuthMiddleware:
+    """Protege endpoints MCP HTTP com Bearer token ou X-API-Key em tempo constante."""
+
+    def __init__(
+        self,
+        app,
+        api_key: str,
+        protected_prefixes: tuple[str, ...] = ("/mcp", "/sse", "/messages"),
+    ) -> None:
+        self.app = app
+        self.api_key = api_key.encode("utf-8")
+        self.protected_prefixes = protected_prefixes
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path = scope.get("path", "")
+        method = scope.get("method", "").upper()
+        is_protected = any(
+            path == prefix or path.startswith(prefix + "/")
+            for prefix in self.protected_prefixes
+        )
+        if not is_protected or method == "OPTIONS":
+            await self.app(scope, receive, send)
+            return
+
+        auth_values: list[str] = []
+        api_key_values: list[str] = []
+        for header_name, header_val in scope.get("headers", []):
+            key_lower = header_name.lower()
+            if key_lower == b"authorization":
+                auth_values.append(header_val.decode("latin-1").strip())
+            elif key_lower == b"x-api-key":
+                api_key_values.append(header_val.decode("latin-1").strip())
+
+        token = ""
+        if len(auth_values) == 1 and auth_values[0].lower().startswith("bearer "):
+            token = auth_values[0][7:].strip()
+        elif len(auth_values) == 0 and len(api_key_values) == 1:
+            token = api_key_values[0]
+
+        if not token or not hmac.compare_digest(token.encode("utf-8"), self.api_key):
+            response = JSONResponse(
+                {"error": "unauthorized", "message": "Token inválido ou ausente."},
+                status_code=401,
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+            await response(scope, receive, send)
+            return
+
+        await self.app(scope, receive, send)
+
+
+def _build_oauth_settings(api_key_fallback: str):
+    oauth_enabled = _env("MCP_OAUTH_ENABLED", "false").lower() in ("1", "true", "yes", "on")
+    if not oauth_enabled:
+        return None
+
+    from diagramador_mcp.config import PUBLIC_BASE_URL
+    from diagramador_mcp.oauth import OAuthSettings
+
+    admin_password = _env("OAUTH_ADMIN_PASSWORD")
+    if not admin_password:
+        raise RuntimeError("MCP_OAUTH_ENABLED=true exige OAUTH_ADMIN_PASSWORD definida.")
+
+    raw_signing = _env("OAUTH_SIGNING_KEY")
+    signing_key = (
+        raw_signing.encode("utf-8")
+        if raw_signing
+        else hashlib.sha256(f"diagramador-oauth:{admin_password}".encode("utf-8")).digest()
+    )
+
+    static_redirects = tuple(
+        u.strip() for u in _env("OAUTH_REDIRECT_URIS").split(",") if u.strip()
+    )
+    return OAuthSettings(
+        public_base_url=_env("PUBLIC_BASE_URL", PUBLIC_BASE_URL).rstrip("/"),
+        admin_password=admin_password,
+        signing_key=signing_key,
+        api_key_fallback=api_key_fallback,
+        static_client_id=_env("OAUTH_CLIENT_ID"),
+        static_client_secret=_env("OAUTH_CLIENT_SECRET"),
+        static_redirect_uris=static_redirects,
+    )
+
+
+def _run_http_app(app, host: str, port: int, api_key: str, oauth_settings) -> None:
+    import uvicorn
+
+    if oauth_settings is not None:
+        from diagramador_mcp.oauth import OAuthMCPApp
+
+        wrapped = OAuthMCPApp(app, oauth_settings)
+    else:
+        wrapped = BearerAuthMiddleware(app, api_key=api_key)
+
+    uvicorn.run(
+        wrapped,
+        host=host,
+        port=port,
+        log_level=_env("LOG_LEVEL", "info").lower(),
+    )
+
+
 def main() -> None:
     transport = _env("MCP_TRANSPORT", "stdio").lower()
-    if transport in ("streamable-http", "http"):
+    if transport in ("streamable-http", "http", "sse"):
         mcp.settings.host = _env("HOST", _host)
         mcp.settings.port = int(_env("PORT", str(_port)))
-        mcp.run(transport="streamable-http")
-    elif transport == "sse":
-        mcp.settings.host = _env("HOST", _host)
-        mcp.settings.port = int(_env("PORT", str(_port)))
-        mcp.run(transport="sse")
+        api_key = _env("MCP_API_KEY")
+        oauth_settings = _build_oauth_settings(api_key)
+        require_auth = _env("MCP_REQUIRE_AUTH", "false").lower() in ("1", "true", "yes", "on")
+
+        if require_auth and not (oauth_settings or api_key):
+            raise RuntimeError(
+                "MCP_REQUIRE_AUTH=true exige MCP_OAUTH_ENABLED=true ou MCP_API_KEY definida."
+            )
+
+        app_factory = mcp.sse_app if transport == "sse" else mcp.streamable_http_app
+        if oauth_settings is not None or api_key:
+            _run_http_app(app_factory(), mcp.settings.host, mcp.settings.port, api_key, oauth_settings)
+        else:
+            _logger.warning("Endpoints MCP HTTP estão sem autenticação.")
+            mcp.run(transport="sse" if transport == "sse" else "streamable-http")
     else:
         mcp.run(transport="stdio")
 
