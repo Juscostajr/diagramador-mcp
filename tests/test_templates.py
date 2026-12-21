@@ -5,7 +5,6 @@ from diagramador_mcp.schemas import (
     BlocoCallout,
     BlocoCitacao,
     BlocoCodigoDarcula,
-    BlocoCodigoInterativo,
     BlocoDiagramaMermaid,
     BlocoDiagramaPlantUML,
     BlocoEstatistica,
@@ -100,15 +99,6 @@ async def test_render_full_apostila_with_all_16_components_passes_ava_audit(monk
             cabecalho="PySpark Job",
             codigo='df = spark.read.table("bronze.pedidos")',
         ),
-        BlocoCodigoInterativo(
-            tipo="codigo_interativo",
-            titulo="Simulador de Filtro",
-            instrucoes="Teste o filtro interativo abaixo.",
-            html="<button>Filtrar</button>",
-            css="button { color: cyan; }",
-            js="console.log('ok');",
-            usar_mcp_codepen=False,
-        ),
         BlocoDiagramaMermaid(
             tipo="diagrama_mermaid",
             titulo="Fluxo de Ingestão",
@@ -137,28 +127,14 @@ async def test_render_full_apostila_with_all_16_components_passes_ava_audit(monk
         BlocoResumo(tipo="resumo", topicos=["Medalhão organiza qualidade", "ELT aproveita computação em nuvem"]),
     ]
 
-    html_final = sanitize_ava_html(await templates.render_apostila_completa_async(blocos))
+    html_final = sanitize_ava_html("\n".join([await templates.render_componente_async(b) for b in blocos]))
     audit = audit_ava_html(html_final)
 
     assert audit["valido"] is True, f"Problemas encontrados: {audit['problemas']}"
-    assert "codepen.io/embed" not in html_final
-    assert "srcdoc=" in html_final
     assert "https://cdn.exemplo.com/mermaid/diagrama.png" in html_final
     assert "https://cdn.exemplo.com/plantuml/diagrama.png" in html_final
     assert "https://cdn.exemplo.com/charts/grafico.png" in html_final
 
-
-@pytest.mark.asyncio
-async def test_interactive_code_uses_codepen_embed_when_pen_id_present():
-    bloco = BlocoCodigoInterativo(
-        tipo="codigo_interativo",
-        titulo="Flexbox Playground",
-        instrucoes="Altere o alinhamento",
-        pen_id="JKL99887",
-    )
-    html_out = await templates.render_componente_async(bloco)
-    assert "https://codepen.io/embed/JKL99887?default-tab=&editable=true&theme-id=dark" in html_out
-    assert "srcdoc=" not in html_out
 
 
 @pytest.mark.asyncio

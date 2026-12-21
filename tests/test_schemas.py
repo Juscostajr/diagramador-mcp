@@ -2,7 +2,6 @@ import pytest
 from pydantic import TypeAdapter, ValidationError
 from diagramador_mcp.schemas import (
     BlocoApostila,
-    BlocoCodigoInterativo,
     BlocoEstatistica,
     BlocoFluxoCircular,
     BlocoObjetivos,
@@ -60,15 +59,6 @@ def test_estatistica_percentage_bounds():
             descricao="Inválido",
         )
 
-
-def test_codigo_interativo_height_bounds():
-    with pytest.raises(ValidationError):
-        BlocoCodigoInterativo(
-            tipo="codigo_interativo",
-            titulo="Lab pequeno demais",
-            instrucoes="Teste",
-            altura_px=120,
-        )
 
 
 def test_passo_a_passo_and_quiz_minimum_items():

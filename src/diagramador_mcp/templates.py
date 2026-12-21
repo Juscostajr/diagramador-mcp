@@ -1,5 +1,4 @@
 import html
-from .codepen_bridge import criar_pen_via_mcp
 from .compilers import compile_and_host_chart, compile_and_host_diagram
 from .highlighter import highlight_darcula_inline
 from .schemas import (
@@ -7,7 +6,6 @@ from .schemas import (
     BlocoCallout,
     BlocoCitacao,
     BlocoCodigoDarcula,
-    BlocoCodigoInterativo,
     BlocoDiagramaMermaid,
     BlocoDiagramaPlantUML,
     BlocoEstatistica,
@@ -80,55 +78,6 @@ async def render_componente_async(bloco: BlocoApostila) -> str:
             alt_text=f"Gráfico: {bloco.titulo}",
             rodape=f"Fonte: {bloco.fonte}",
             badge="📊 VISUALIZAÇÃO ANALÍTICA",
-        )
-
-    if isinstance(bloco, BlocoCodigoInterativo):
-        pen_id = bloco.pen_id
-        if not pen_id and bloco.usar_mcp_codepen:
-            pen_id = await criar_pen_via_mcp(bloco.titulo, bloco.html, bloco.css, bloco.js)
-
-        if pen_id:
-            embed_url = (
-                f"https://codepen.io/embed/{html.escape(pen_id)}"
-                "?default-tab=&editable=true&theme-id=dark"
-            )
-            return (
-                '<div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:20px;margin:25px 0;">'
-                '<div style="color:#4ade80;font-size:11px;font-weight:700;letter-spacing:1px;'
-                'text-transform:uppercase;margin-bottom:6px;">🧪 LABORATÓRIO INTERATIVO • CODEPEN 2.0</div>'
-                f'<div style="color:#f8fafc;font-size:18px;font-weight:700;margin-bottom:8px;">{html.escape(bloco.titulo)}</div>'
-                f'<p style="color:#cbd5e1;font-size:14px;margin:0 0 14px 0;">{bloco.instrucoes}</p>'
-                f'<iframe height="{bloco.altura_px}" style="width:100%;border:1px solid #334155;border-radius:8px;" '
-                f'scrolling="no" title="{html.escape(bloco.titulo, quote=True)}" src="{embed_url}" '
-                'frameborder="no" loading="lazy" allowtransparency="true" allowfullscreen="true"></iframe>'
-                "</div>"
-            )
-
-        # Fallback sandbox interativo com editor + execução ao vivo em srcdoc
-        full_doc = (
-            f"<!DOCTYPE html><html><head><style>{bloco.css}</style></head>"
-            f"<body>{bloco.html}<script>{bloco.js}</script></body></html>"
-        )
-        escaped_srcdoc = html.escape(full_doc, quote=True)
-        escaped_editor = html.escape(full_doc)
-        return (
-            '<div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:20px;margin:25px 0;">'
-            '<div style="color:#38bdf8;font-size:11px;font-weight:700;letter-spacing:1px;'
-            'text-transform:uppercase;margin-bottom:6px;">🧪 LABORATÓRIO INTERATIVO • SANDBOX AVA</div>'
-            f'<div style="color:#f8fafc;font-size:18px;font-weight:700;margin-bottom:8px;">{html.escape(bloco.titulo)}</div>'
-            f'<p style="color:#cbd5e1;font-size:14px;margin:0 0 14px 0;">{bloco.instrucoes}</p>'
-            '<div style="margin-bottom:10px;">'
-            '<button type="button" onclick="var p=this.parentNode.parentNode;p.querySelector(\'iframe\').srcdoc=p.querySelector(\'textarea\').value;" '
-            'style="background:#22c55e;color:#052e16;border:none;padding:8px 14px;border-radius:6px;font-weight:700;cursor:pointer;margin-right:8px;">▶ Executar Simulação</button>'
-            '<button type="button" onclick="var p=this.parentNode.parentNode;var t=p.querySelector(\'textarea\');t.value=t.defaultValue;p.querySelector(\'iframe\').srcdoc=t.defaultValue;" '
-            'style="background:#334155;color:#f8fafc;border:none;padding:8px 14px;border-radius:6px;font-weight:600;cursor:pointer;">↺ Restaurar Original</button>'
-            "</div>"
-            '<textarea spellcheck="false" style="width:100%;height:170px;background:#1e293b;color:#a9b7c6;'
-            'border:1px solid #334155;border-radius:8px;padding:12px;font-family:Consolas,monospace;font-size:13px;'
-            f'margin-bottom:12px;box-sizing:border-box;">{escaped_editor}</textarea>'
-            f'<iframe srcdoc="{escaped_srcdoc}" style="width:100%;height:{bloco.altura_px}px;'
-            'border:1px solid #334155;border-radius:8px;background:#1e293b;" sandbox="allow-scripts"></iframe>'
-            "</div>"
         )
 
     if isinstance(bloco, BlocoCodigoDarcula):
@@ -305,12 +254,3 @@ async def render_componente_async(bloco: BlocoApostila) -> str:
     raise ValueError(f"Tipo de bloco não suportado: {bloco}")
 
 
-async def render_apostila_completa_async(blocos: list[BlocoApostila]) -> str:
-    partes = [await render_componente_async(b) for b in blocos]
-    corpo = "\n\n".join(partes)
-    return (
-        '<div style="font-family:\'Segoe UI\',Tahoma,Geneva,Verdana,sans-serif;'
-        'background-color:#0f172a;color:#f8fafc;padding:24px;line-height:1.6;border-radius:12px;">\n'
-        f"{corpo}\n"
-        "</div>"
-    )

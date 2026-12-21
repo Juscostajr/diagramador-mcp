@@ -1,5 +1,5 @@
 import pytest
-from diagramador_mcp import codepen_bridge, compilers, config, server, storage
+from diagramador_mcp import compilers, config, server, storage
 
 
 @pytest.fixture(autouse=True)
@@ -23,8 +23,6 @@ def isolated_runtime_env(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "GITHUB_ASSETS_BRANCH", "assets")
     monkeypatch.setattr(storage, "GITHUB_ASSETS_BRANCH", "assets")
 
-    monkeypatch.setattr(config, "CODEPEN_MCP_URL", "")
-    monkeypatch.setattr(codepen_bridge, "CODEPEN_MCP_URL", "")
 
     monkeypatch.setattr(config, "KROKI_BASE_URL", "https://kroki.mock.local")
     monkeypatch.setattr(compilers, "KROKI_BASE_URL", "https://kroki.mock.local")

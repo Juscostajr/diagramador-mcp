@@ -25,3 +25,9 @@ validar_mcp_ponta_a_ponta.py
 adicionar_auth_mcp.sh
 
 adicionar_oauth_mcp.sh
+
+atualizar_codepen_bridge.sh
+
+atualizar_codepen_bridge_oficial.sh
+
+enxugar_escopo_mcp.sh

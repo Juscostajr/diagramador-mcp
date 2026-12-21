@@ -32,23 +32,6 @@ class BlocoCodigoDarcula(BaseModel):
     codigo: str
 
 
-class BlocoCodigoInterativo(BaseModel):
-    tipo: Literal["codigo_interativo"]
-    titulo: str
-    instrucoes: str
-    pen_id: str | None = Field(
-        default=None,
-        description="Se informado, incorpora diretamente o Pen existente no CodePen 2.0.",
-    )
-    html: str = Field(default="", description="Código /index.html do laboratório")
-    css: str = Field(default="", description="Código /style.css do laboratório")
-    js: str = Field(default="", description="Código /script.js do laboratório")
-    altura_px: int = Field(default=420, ge=250, le=900)
-    usar_mcp_codepen: bool = Field(
-        default=True,
-        description="Tenta publicar no CodePen via MCP Bridge quando pen_id não for enviado.",
-    )
-
 
 class BlocoDiagramaMermaid(BaseModel):
     tipo: Literal["diagrama_mermaid"]
@@ -149,7 +132,6 @@ BlocoApostila = Annotated[
         BlocoCallout,
         BlocoCitacao,
         BlocoCodigoDarcula,
-        BlocoCodigoInterativo,
         BlocoDiagramaMermaid,
         BlocoDiagramaPlantUML,
         BlocoGrafico,

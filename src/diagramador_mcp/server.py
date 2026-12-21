@@ -15,17 +15,16 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
 from diagramador_mcp.config import ASSETS_DIR
-from diagramador_mcp.sanitizer import audit_ava_html, sanitize_ava_html
+from diagramador_mcp.sanitizer import sanitize_ava_html
 from diagramador_mcp.schemas import (
     BlocoApostila,
     BlocoCodigoDarcula,
-    BlocoCodigoInterativo,
     BlocoDiagramaMermaid,
     BlocoDiagramaPlantUML,
     BlocoGrafico,
     SerieGrafico,
 )
-from diagramador_mcp.templates import render_apostila_completa_async, render_componente_async
+from diagramador_mcp.templates import render_componente_async
 
 
 def _env(name: str, default: str = "") -> str:
@@ -139,7 +138,6 @@ def obter_matriz_pedagogica() -> str:
     return (
         "- objetivos: exclusivamente na abertura da apostila (3 a 5 competências).\n"
         "- codigo_darcula: trechos estáticos (Python, SQL, Bash, YAML, Java, C#).\n"
-        "- codigo_interativo: laboratório HTML/CSS/JS publicado via MCP CodePen 2.0 (fallback srcdoc).\n"
         "- diagrama_mermaid: fluxogramas, sequência, arquitetura e ER compilados e hospedados.\n"
         "- diagrama_plantuml: diagramas UML formais compilados e hospedados.\n"
         "- grafico: visualizações quantitativas compiladas e hospedadas com fonte verificada.\n"
@@ -176,17 +174,11 @@ def prompt_diagramar_apostila(conteudo_aula: str) -> str:
         "1. Leia o resource `diagramador://matriz-pedagogica`.\n"
         "2. Preserve 100% do texto original sem resumir ou omitir frases.\n"
         "3. Enriqueça com exemplos reais de mercado (iFood, Nubank, Uber, Mercado Livre, Spotify).\n"
-        "4. Monte a lista ordenada de blocos JSON e invoque `render_apostila_lote`.\n"
+        "4. Gere cada componente individualmente invocando `render_componente_avulso` (ou as ferramentas dedicadas `render_codigo_estatico`, `render_diagrama_mermaid`, `render_diagrama_plantuml` e `render_grafico`). Para código interativo, utilize o MCP oficial do CodePen.\n"
         "5. Entregue apenas o código HTML final retornado pela ferramenta.\n\n"
         f"CONTEÚDO DA AULA:\n{conteudo_aula}"
     )
 
-
-@mcp.tool()
-async def render_apostila_lote(blocos: list[BlocoApostila]) -> str:
-    """Compila e monta uma apostila completa em HTML/CSS 100% inline a partir de uma lista de blocos."""
-    html_bruto = await render_apostila_completa_async(blocos)
-    return sanitize_ava_html(html_bruto)
 
 
 @mcp.tool()
@@ -256,29 +248,6 @@ async def render_grafico(
     return sanitize_ava_html(await render_componente_async(bloco))
 
 
-@mcp.tool()
-async def render_codigo_interativo_codepen(
-    titulo: str,
-    instrucoes: str,
-    html: str = "",
-    css: str = "",
-    js: str = "",
-    pen_id: str | None = None,
-    altura_px: int = 420,
-) -> str:
-    """Publica no CodePen via MCP Bridge (ou usa pen_id existente) e gera o embed HTML inline."""
-    bloco = BlocoCodigoInterativo(
-        tipo="codigo_interativo",
-        titulo=titulo,
-        instrucoes=instrucoes,
-        pen_id=pen_id,
-        html=html,
-        css=css,
-        js=js,
-        altura_px=altura_px,
-    )
-    return sanitize_ava_html(await render_componente_async(bloco))
-
 
 @mcp.tool()
 async def render_codigo_estatico(
@@ -295,11 +264,6 @@ async def render_codigo_estatico(
     )
     return sanitize_ava_html(await render_componente_async(bloco))
 
-
-@mcp.tool()
-def validar_html_ava(html_content: str) -> dict:
-    """Audita o HTML final contra tags estruturais proibidas e classes CSS externas."""
-    return audit_ava_html(html_content)
 
 
 _logger = logging.getLogger("diagramador_mcp")

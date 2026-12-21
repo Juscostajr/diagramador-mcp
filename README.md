@@ -28,8 +28,7 @@ Execute diretamente via [`uvx`](https://docs.astral.sh/uv/) sem precisar clonar 
       "env": {
         "GITHUB_TOKEN": "ghp_seu_token",
         "GITHUB_ASSETS_REPO": "Juscostajr/diagramador-mcp",
-        "GITHUB_ASSETS_BRANCH": "assets",
-        "CODEPEN_MCP_URL": "https://seu-servidor-codepen-mcp/mcp"
+        "GITHUB_ASSETS_BRANCH": "assets"
       }
     }
   }
@@ -44,27 +43,23 @@ Execute diretamente via [`uvx`](https://docs.astral.sh/uv/) sem precisar clonar 
 | `GITHUB_ASSETS_REPO` | Não | — | Repositório alvo no formato `usuario/repositorio`. |
 | `GITHUB_ASSETS_BRANCH` | Não | `assets` | Branch onde as imagens PNG/SVG compiladas são armazenadas. |
 | `KROKI_BASE_URL` | Não | `[https://kroki.io](https://kroki.io)` | Endpoint do compilador Kroki para Mermaid e PlantUML. |
-| `CODEPEN_MCP_URL` | Não | — | URL Streamable HTTP de um servidor MCP compatível com `create_pen`. |
 | `MCP_TRANSPORT` | Não | `stdio` | Transporte do servidor (`stdio` ou `streamable-http`). |
 
 ## Tools Disponíveis
 
 | Tool | Descrição |
 | :--- | :--- |
-| `render_apostila_lote` | Compila e monta uma apostila inteira a partir de uma lista ordenada de blocos JSON tipados em uma única chamada. |
 | `render_componente_avulso` | Renderiza individualmente qualquer bloco da matriz pedagógica (grids, pirâmide, fluxo circular, callouts, quiz, etc.). |
 | `render_diagrama_mermaid` | Compila código Mermaid em dark mode, hospeda a imagem e retorna o card HTML com `<img>`. |
 | `render_diagrama_plantuml` | Compila código PlantUML em dark mode, hospeda a imagem e retorna o card HTML com `<img>`. |
 | `render_grafico` | Gera gráfico analítico dark mode (`barras`, `barras_horizontais`, `linhas`, `area`, `pizza`), hospeda o PNG e retorna o card HTML. |
-| `render_codigo_interativo_codepen` | Publica laboratório HTML/CSS/JS via MCP CodePen 2.0 (ou usa `pen_id` existente) com fallback `srcdoc`. |
 | `render_codigo_estatico` | Gera bloco de código estático com syntax highlighting inline no tema Darcula. |
-| `validar_html_ava` | Audita trechos HTML contra tags estruturais proibidas, blocos `<style>` e classes externas. |
 
 ## Resources & Prompts
 
 - **Resource `diagramador://matriz-pedagogica`:** Regras editoriais de seleção para cada componente visual.
 - **Resource `diagramador://paleta-dark`:** Tokens hexadecimais oficiais do design system dark mode.
-- **Prompt `diagramar_apostila`:** Instrui o modelo a preservar 100% do conteúdo original, criar exemplos práticos e chamar `render_apostila_lote`.
+- **Prompt `diagramar_apostila`:** Instrui o modelo a preservar 100% do conteúdo original, gerar cada componente via `render_componente_avulso` (ou ferramentas dedicadas) e delegar laboratórios interativos ao MCP oficial do CodePen.
 
 ## Licença
 

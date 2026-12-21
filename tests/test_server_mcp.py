@@ -1,3 +1,4 @@
+from diagramador_mcp.sanitizer import audit_ava_html
 import hashlib
 import pytest
 from starlette.applications import Starlette
@@ -18,7 +19,7 @@ def test_mcp_resources_and_prompt():
     assert "#38bdf8" in paleta
 
     prompt = server.prompt_diagramar_apostila("Aula sobre índices B-Tree em PostgreSQL.")
-    assert "render_apostila_lote" in prompt
+    assert "render_componente_avulso" in prompt
     assert "Aula sobre índices B-Tree em PostgreSQL." in prompt
 
 
@@ -35,14 +36,14 @@ async def test_mcp_individual_tools_end_to_end(monkeypatch):
         legenda="Fluxo PKCE",
     )
     assert "Sequência OAuth2" in mermaid_html
-    assert server.validar_html_ava(mermaid_html)["valido"] is True
+    assert audit_ava_html(mermaid_html)["valido"] is True
 
     plantuml_html = await server.render_diagrama_plantuml(
         titulo="Caso de Uso",
         codigo_plantuml="User -> (Login)",
     )
     assert "Caso de Uso" in plantuml_html
-    assert server.validar_html_ava(plantuml_html)["valido"] is True
+    assert audit_ava_html(plantuml_html)["valido"] is True
 
     code_html = await server.render_codigo_estatico(
         codigo="SELECT NOW();",
@@ -50,7 +51,7 @@ async def test_mcp_individual_tools_end_to_end(monkeypatch):
         cabecalho="PostgreSQL",
     )
     assert "PostgreSQL" in code_html
-    assert server.validar_html_ava(code_html)["valido"] is True
+    assert audit_ava_html(code_html)["valido"] is True
 
 
 def test_http_asset_route_serves_valid_files_and_blocks_traversal(isolated_runtime_env):
@@ -87,22 +88,13 @@ def test_http_asset_route_serves_valid_files_and_blocks_traversal(isolated_runti
 
 
 @pytest.mark.asyncio
-async def test_mcp_batch_and_chart_and_codepen_tools():
+async def test_mcp_chart_tool():
     from diagramador_mcp.schemas import BlocoTexto, SerieGrafico
 
     avulso = await server.render_componente_avulso(
         BlocoTexto(tipo="paragrafo", conteudo="Texto avulso validado.")
     )
     assert "Texto avulso validado." in avulso
-
-    lote = await server.render_apostila_lote(
-        [
-            BlocoTexto(tipo="titulo_h1", conteudo="Título do Lote"),
-            BlocoTexto(tipo="paragrafo", conteudo="Parágrafo do lote."),
-        ]
-    )
-    assert "Título do Lote" in lote
-    assert server.validar_html_ava(lote)["valido"] is True
 
     chart_html = await server.render_grafico(
         subtipo="barras",
@@ -114,9 +106,3 @@ async def test_mcp_batch_and_chart_and_codepen_tools():
     )
     assert "<img src=" in chart_html
 
-    pen_html = await server.render_codigo_interativo_codepen(
-        titulo="Demo Pen",
-        instrucoes="Explore o código",
-        pen_id="XYZ12345",
-    )
-    assert "codepen.io/embed/XYZ12345" in pen_html

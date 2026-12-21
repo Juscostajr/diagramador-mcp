@@ -9,7 +9,6 @@ def _env(name: str, default: str = "") -> str:
 
 
 KROKI_BASE_URL = _env("KROKI_BASE_URL", "https://kroki.io").rstrip("/")
-CODEPEN_MCP_URL = _env("CODEPEN_MCP_URL", "")
 
 # Hospedagem gratuita via GitHub Branch + jsDelivr CDN
 GITHUB_TOKEN = _env("GITHUB_TOKEN", "")

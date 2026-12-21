@@ -3,7 +3,6 @@ import httpx
 import pytest
 from diagramador_mcp import compilers, server, storage, templates
 from diagramador_mcp.schemas import (
-    BlocoCodigoInterativo,
     BlocoGrafico,
     BlocoGrid,
     CardGrid,
@@ -19,26 +18,18 @@ async def test_fastmcp_protocol_tools_resources_and_prompts():
     tools = await server.mcp.list_tools()
     tool_names = {t.name for t in tools}
     expected_tools = {
-        "render_apostila_lote",
         "render_componente_avulso",
         "render_diagrama_mermaid",
         "render_diagrama_plantuml",
         "render_grafico",
-        "render_codigo_interativo_codepen",
         "render_codigo_estatico",
-        "validar_html_ava",
     }
     assert expected_tools.issubset(tool_names)
 
     # Invoca via protocolo MCP enviando dicionários crus (como um LLM faz)
     res_lote = await server.mcp.call_tool(
-        "render_apostila_lote",
-        {
-            "blocos": [
-                {"tipo": "titulo_h1", "conteudo": "Teste via Protocolo MCP"},
-                {"tipo": "dica", "conteudo": "Validando coerção Pydantic via JSON-RPC."},
-            ]
-        },
+        "render_componente_avulso",
+        {"bloco": {"tipo": "titulo_h1", "conteudo": "Teste via Protocolo MCP"}},
     )
     blocks = res_lote[0] if isinstance(res_lote, tuple) else res_lote
     texto_saida = "".join(c.text for c in blocks if hasattr(c, "text"))
@@ -151,23 +142,6 @@ async def test_chart_mismatched_series_length_raises_value_error():
 # ------------------------------------------------------------------------------
 # 3. Integração templates -> CodePen Bridge e CardGrid(is_codigo=True)
 # ------------------------------------------------------------------------------
-@pytest.mark.asyncio
-async def test_template_calls_codepen_bridge_when_pen_id_missing(monkeypatch):
-    async def fake_criar_pen(titulo, html_code, css_code, js_code):
-        assert titulo == "Lab Dinâmico"
-        return "BRIDGE777"
-
-    monkeypatch.setattr(templates, "criar_pen_via_mcp", fake_criar_pen)
-
-    bloco = BlocoCodigoInterativo(
-        tipo="codigo_interativo",
-        titulo="Lab Dinâmico",
-        instrucoes="Teste automático via bridge",
-        html="<h1>Olá</h1>",
-        usar_mcp_codepen=True,
-    )
-    rendered = await templates.render_componente_async(bloco)
-    assert "https://codepen.io/embed/BRIDGE777?default-tab=&editable=true&theme-id=dark" in rendered
 
 
 @pytest.mark.asyncio

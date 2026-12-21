@@ -13,7 +13,6 @@
     "GITHUB_TOKEN": "",
     "GITHUB_ASSETS_REPO": "",
     "GITHUB_ASSETS_BRANCH": "assets",
-    "CODEPEN_MCP_URL": "",
     "KROKI_BASE_URL": "https://kroki.io"
   }
 }
